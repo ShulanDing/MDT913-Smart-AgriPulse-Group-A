@@ -1,0 +1,129 @@
+[
+    {
+        "id": "ab10000000000000",
+        "type": "tab",
+        "label": "AgriPulse | Local replica",
+        "info": "Independent local simulation. No MQTT or cloud. Open /agri-local after deploying."
+    },
+    {
+        "id": "ab10000000000001",
+        "type": "http in",
+        "z": "ab10000000000000",
+        "name": "get /agri-local",
+        "url": "/agri-local",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 170,
+        "y": 80,
+        "wires": [
+            [
+                "ab10000000000002"
+            ]
+        ]
+    },
+    {
+        "id": "ab10000000000002",
+        "type": "function",
+        "z": "ab10000000000000",
+        "name": "Dashboard HTML",
+        "func": "msg.headers={'Content-Type':'text/html; charset=utf-8'};msg.payload=\"<!doctype html><meta charset=utf-8><meta name=viewport content=\\\"width=device-width,initial-scale=1\\\"><title>Smart AgriPulse</title><style>body{background:#eef5f1;color:#153c34;font:17px system-ui;max-width:850px;margin:5vh auto;padding:18px}section{background:white;border-radius:18px;padding:22px;margin:18px 0}button,select{font:inherit;padding:10px;margin:5px;border:1px solid #afc9ba;border-radius:10px;background:white}button{background:#15594a;color:white;cursor:pointer}button:disabled{opacity:.4}strong{font-size:23px}small{color:#44665c}svg{width:100%}</style><small>TEAM A / LOCAL SIMULATION · No external connections</small><h1>Smart AgriPulse</h1><select id=\\\"dev\\\"><option>AgriNode01</option><option>AgriNode02</option><option>AgriNode03</option></select><span id=\\\"statusBox\\\"></span><section><strong id=\\\"readings\\\"></strong><p id=\\\"outputs\\\"></p><p id=\\\"alerts\\\"></p><button onclick=\\\"send('AUTO')\\\">AUTO</button><button onclick=\\\"send('MANUAL')\\\">MANUAL</button><button id=\\\"pump\\\" onclick=\\\"send('pump')\\\">Toggle pump</button><button id=\\\"fan\\\" onclick=\\\"send('fan')\\\">Toggle fan</button></section><section><b>Simulated sensor inputs</b><p>Soil moisture</p><button onclick=\\\"send('dry')\\\">25.9%</button><button onclick=\\\"send('mid')\\\">50.1%</button><button onclick=\\\"send('wet')\\\">82.6%</button><p>Temperature</p><button onclick=\\\"send('cool')\\\">29°C</button><button onclick=\\\"send('hold')\\\">31°C</button><button onclick=\\\"send('hot')\\\">34°C</button></section><section>Soil moisture · 0–100% · latest 120 samples<svg viewBox=\\\"0 0 600 115\\\"><path d=\\\"M0 40H600M0 70H600\\\" stroke=\\\"#cca15a\\\" stroke-dasharray=\\\"4 4\\\"/><polyline id=\\\"line\\\" fill=\\\"none\\\" stroke=\\\"#11836a\\\" stroke-width=\\\"3\\\"/></svg><small>Dashed lines mark 35% and 65%. Samples are stored in memory.</small></section><script>\\nasync function send(action){let id=dev.value;try{let r=await fetch('/agri-local/state'+(action?'':'?id='+id),action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})}:{cache:'no-store'});if(!r.ok)throw Error();let s=await r.json();if(dev.value!==id)return;statusBox.textContent='Local simulation running';readings.textContent='Soil '+s.soil+'%  ·  Air '+s.temp+'°C  ·  Humidity '+s.rh+'%';outputs.textContent=s.mode+'  |  Pump '+(s.pump?'ON':'OFF')+'  |  Fan '+(s.fan?'ON':'OFF');alerts.textContent=[s.soil<35?'Low soil moisture':'',s.temp>32?'High temperature':''].filter(Boolean).join(' · ');pump.disabled=fan.disabled=s.mode!=='MANUAL';line.setAttribute('points',s.hist.map((v,i)=>[i*600/Math.max(10,s.hist.length-1),105-v]).join(' '))}catch(e){statusBox.textContent='Disconnected · readings may be stale'}}\\ndev.onchange=()=>send();send();setInterval(()=>send(),1500)</script>\";return msg",
+        "outputs": 1,
+        "x": 460,
+        "y": 80,
+        "wires": [
+            [
+                "ab10000000000003"
+            ]
+        ]
+    },
+    {
+        "id": "ab10000000000003",
+        "type": "http response",
+        "z": "ab10000000000000",
+        "name": "Dashboard",
+        "x": 740,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "ab10000000000004",
+        "type": "http in",
+        "z": "ab10000000000000",
+        "name": "get /agri-local/state",
+        "url": "/agri-local/state",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 170,
+        "y": 180,
+        "wires": [
+            [
+                "ab10000000000007"
+            ]
+        ]
+    },
+    {
+        "id": "ab10000000000005",
+        "type": "http in",
+        "z": "ab10000000000000",
+        "name": "post /agri-local/state",
+        "url": "/agri-local/state",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 170,
+        "y": 240,
+        "wires": [
+            [
+                "ab10000000000007"
+            ]
+        ]
+    },
+    {
+        "id": "ab10000000000006",
+        "type": "inject",
+        "z": "ab10000000000000",
+        "name": "Sample every 5 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "once": true,
+        "onceDelay": 1,
+        "payloadType": "date",
+        "x": 170,
+        "y": 300,
+        "wires": [
+            [
+                "ab10000000000007"
+            ]
+        ]
+    },
+    {
+        "id": "ab10000000000007",
+        "type": "function",
+        "z": "ab10000000000000",
+        "name": "Three simulated devices + control",
+        "func": "let db=context.get('db')||Object.fromEntries([1,2,3].map(i=>['AgriNode0'+i,{soil:50.1,temp:29,rh:45+i,mode:'AUTO',pump:false,fan:false,hist:[50.1]}]));\nlet record=s=>{s.hist.push(s.soil);s.hist=s.hist.slice(-120)};\nif(!msg.req){Object.values(db).forEach(record);context.set('db',db);return null}\nlet post=msg.req.method==='POST',p=post?msg.payload:msg.req.query;\nlet fail=()=>{msg.statusCode=400;msg.payload='Invalid request';return msg};\nif(!p||!Object.keys(db).includes(p.id))return fail();\nlet s=db[p.id];\nif(post){\nswitch(p.action){\ncase 'dry':s.soil=25.9;break;\ncase 'mid':s.soil=50.1;break;\ncase 'wet':s.soil=82.6;break;\ncase 'hot':s.temp=34;break;\ncase 'hold':s.temp=31;break;\ncase 'cool':s.temp=29;break;\ncase 'AUTO':case 'MANUAL':s.mode=p.action;break;\ncase 'pump':case 'fan':if(s.mode!=='MANUAL')return fail();s[p.action]=!s[p.action];break;\ndefault:return fail()}\nif(s.mode==='AUTO'){if(s.soil<35)s.pump=true;else if(s.soil>=65)s.pump=false;if(s.temp>32)s.fan=true;else if(s.temp<=30)s.fan=false}\nrecord(s)}\ncontext.set('db',db);msg.headers={'Cache-Control':'no-store'};msg.payload=s;return msg;",
+        "outputs": 1,
+        "x": 480,
+        "y": 240,
+        "wires": [
+            [
+                "ab10000000000008"
+            ]
+        ]
+    },
+    {
+        "id": "ab10000000000008",
+        "type": "http response",
+        "z": "ab10000000000000",
+        "name": "Device state",
+        "x": 740,
+        "y": 240,
+        "wires": []
+    }
+]
